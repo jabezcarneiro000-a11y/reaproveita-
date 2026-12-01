@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reaproveita+</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#f4f4f4;color:#171717}
+.app{max-width:430px;margin:auto;min-height:100vh;background:#fff;position:relative;padding-bottom:76px}
+header{padding:24px 20px 12px;border-bottom:1px solid #ddd}header h1{margin:0;font-size:25px}header p{margin:7px 0 0;color:#666;font-size:14px}
+main{padding:20px}.screen{display:none}.screen.active{display:block}
+.card{background:#f7f7f7;border:1px solid #ddd;border-radius:14px;padding:17px;margin-bottom:14px}
+.hero{background:#171717;color:#fff;border-radius:16px;padding:22px;margin-bottom:18px}.hero h2{margin:0 0 8px;font-size:22px}.hero p{margin:0;color:#ddd;line-height:1.5}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px}.stat{border:1px solid #ddd;border-radius:14px;padding:16px}.stat strong{font-size:24px;display:block}.stat span{font-size:12px;color:#666}
+.btn{display:block;width:100%;border:0;border-radius:10px;background:#171717;color:#fff;padding:13px;font-size:15px;margin-top:12px}.btn.light{background:#fff;color:#171717;border:1px solid #aaa}
+.item{display:flex;justify-content:space-between;gap:12px;align-items:center}.item h3{margin:0 0 5px;font-size:16px}.item p{margin:0;color:#666;font-size:13px;line-height:1.4}.tag{font-size:11px;border:1px solid #aaa;border-radius:20px;padding:6px 8px;white-space:nowrap}
+label{display:block;font-size:13px;margin:12px 0 6px;color:#444}input,select{width:100%;padding:12px;border:1px solid #bbb;border-radius:9px;background:#fff;font-size:14px}
+.map{height:300px;border:1px solid #bbb;border-radius:15px;background:linear-gradient(135deg,#fafafa 25%,#e9e9e9 25%,#e9e9e9 26%,#fafafa 26%,#fafafa 55%,#e7e7e7 55%,#e7e7e7 57%,#fafafa 57%);position:relative;overflow:hidden}
+.pin{position:absolute;width:15px;height:15px;background:#171717;border-radius:50%;border:3px solid #fff;box-shadow:0 1px 4px #555}.p1{left:27%;top:34%}.p2{left:62%;top:52%}.p3{left:45%;top:72%}
+nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(430px,100%);height:70px;background:#fff;border-top:1px solid #ddd;display:flex;justify-content:space-around;z-index:5}
+nav button{border:0;background:transparent;font-size:11px;color:#666;padding:8px 10px}nav button.active{color:#111;font-weight:bold}nav .ico{display:block;font-size:19px;margin-bottom:2px}
+.small{font-size:12px;color:#666}.back{border:0;background:none;padding:0;margin-bottom:18px;font-size:14px}
+
+.auth-overlay{position:fixed;inset:0;background:#f4f4f4;z-index:50;display:flex;align-items:center;justify-content:center;padding:18px;overflow:auto}
+.auth-box{width:min(430px,100%);background:#fff;border:1px solid #ddd;border-radius:18px;padding:22px;box-shadow:0 12px 35px rgba(0,0,0,.12)}
+.auth-brand{font-size:25px;font-weight:800;margin-bottom:5px}.auth-sub{color:#666;font-size:14px;margin:0 0 18px}
+.auth-tabs{display:flex;gap:8px;margin:0 0 12px}.auth-tabs button{flex:1;border:1px solid #ccc;background:#fff;padding:10px;border-radius:9px}.auth-tabs button.active{background:#171717;color:#fff;border-color:#171717}
+.auth-message{font-size:13px;margin-top:10px;min-height:18px;color:#b00020}.auth-note{font-size:11px;color:#777;line-height:1.4;margin-top:12px}
+</style>
+</head>
+<body>
+<div id="authOverlay" class="auth-overlay"><div class="auth-box"><div class="auth-brand">Reaproveita+</div><p class="auth-sub">Alimentos que podem chegar a quem precisa.</p><div class="auth-tabs"><button id="tabLogin" class="active" type="button" onclick="alternarAuth('login')">Entrar</button><button id="tabCadastro" type="button" onclick="alternarAuth('cadastro')">Criar conta</button></div><form id="formLogin" onsubmit="event.preventDefault(); entrar()"><label>CPF ou e-mail</label><input id="loginIdentificador" autocomplete="username" placeholder="Digite seu CPF ou e-mail" required><label>Senha</label><input id="loginSenha" type="password" autocomplete="current-password" placeholder="Sua senha" required><button class="btn" type="submit">Entrar</button></form><form id="formCadastro" style="display:none" onsubmit="event.preventDefault(); cadastrarUsuario()"><label>Nome completo</label><input id="cadNome" autocomplete="name" placeholder="Seu nome" required><label>CPF</label><input id="cadCPF" inputmode="numeric" maxlength="14" placeholder="000.000.000-00" required oninput="mascararCPF(this)"><label>E-mail</label><input id="cadEmail" type="email" autocomplete="email" placeholder="seu@email.com" required><label>Senha</label><input id="cadSenha" type="password" autocomplete="new-password" minlength="6" placeholder="Mínimo de 6 caracteres" required><button class="btn" type="submit">Criar minha conta</button></form><p id="authMessage" class="auth-message"></p><p class="auth-note">Protótipo: contas e sessão ficam armazenadas somente neste navegador. Para uso real, é necessário um servidor seguro.</p></div></div><div class="app" id="appContent" style="display:none">
+<header><h1>Reaproveita+</h1><p>Alimentos que podem chegar a quem precisa.</p></header>
+<main>
+<section id="inicio" class="screen active">
+<div class="hero"><h2>Ajude a aproveitar mais.</h2><p>Encontre alimentos disponíveis para doação ou cadastre aquilo que sua empresa não vai utilizar.</p></div>
+<div class="stats"><div class="stat"><strong>248</strong><span>kg reaproveitados</span></div><div class="stat"><strong>37</strong><span>doações realizadas</span></div></div>
+<div class="card" style="margin-top:14px"><div class="item"><div><h3>Doações próximas</h3><p>Veja alimentos disponíveis na sua região.</p></div><span>→</span></div><button class="btn" onclick="show('doacoes')">Ver doações</button><button class="btn light" onclick="show('cadastrar')">Quero doar</button></div>
+</section>
+
+<section id="mapa" class="screen">
+<h2>Mapa</h2><p class="small">Pontos de doação disponíveis.</p>
+<div class="card">
+<h3>📍 Mercado Central</h3>
+<p class="small">Av. Principal, Centro<br>Teresina - PI</p>
+<button class="btn" onclick="alert('Local selecionado: Mercado Central\\nAv. Principal, Centro\\nTeresina - PI')">Ver local</button>
+</div>
+
+<div class="card">
+  <h3>📍 Minha localização</h3>
+  <p id="gpsStatus" class="small">Toque no botão para localizar você pelo GPS do aparelho.</p>
+  <button class="btn" onclick="localizarGPS()">Usar minha localização</button>
+  <button id="rotaBtn" class="btn light" style="display:none" onclick="abrirRota()">Como chegar</button>
+</div>
+<div style="border:1px solid #bbb;border-radius:15px;overflow:hidden;background:#eee">
+  <iframe id="mapaGPS" title="Mapa de localização" width="100%" height="320" style="border:0;display:block"
+    src="https://www.openstreetmap.org/export/embed.html?bbox=-42.83%2C-5.12%2C-42.78%2C-5.06&layer=mapnik&marker=-5.0892%2C-42.8016"
+    loading="lazy"></iframe>
+</div>
+<p class="small" style="margin-top:8px">Mapa simples com OpenStreetMap. Para usar o GPS, permita o acesso à localização quando o navegador solicitar.</p>
+</section>
+
+<section id="doacoes" class="screen">
+<div class="card"><div class="item"><div><h3>Você também pode doar</h3><p>Cadastre alimentos e eles ficarão salvos neste aplicativo.</p></div></div><button class="btn" onclick="show('cadastrar')">Doar alimentos</button></div>
+<h2>Doações salvas</h2>
+<div id="listaDoacoes"></div>
+</section>
+
+<section id="cadastrar" class="screen">
+<button class="back" onclick="show('inicio')">← Voltar</button><h2>Cadastrar alimento</h2>
+<label>Tipo de alimento</label>
+<select id="categoria">
+<option value="Arroz">Arroz</option>
+<option value="Feijão">Feijão</option>
+<option value="Macarrão">Macarrão</option>
+<option value="Frutas">Frutas</option>
+<option value="Verduras e legumes">Verduras e legumes</option>
+<option value="Pães">Pães</option>
+<option value="Leite e derivados">Leite e derivados</option>
+<option value="Carnes">Carnes</option>
+<option value="Alimentos enlatados">Alimentos enlatados</option>
+<option value="Outros alimentos">Outros alimentos</option>
+</select>
+<label>Quantidade (somente em kg)</label>
+<input id="qtd" type="number" min="0.1" step="0.1" inputmode="decimal" placeholder="Ex.: 10" oninput="validarKg(this)">
+<p class="small">Informe somente o peso em quilogramas (kg).</p>
+<label>Data de validade</label><input id="validade" type="date">
+<label>Local da doação</label>
+<select id="local">
+<option value="Centro — Teresina/PI">Centro — Teresina/PI</option>
+<option value="Zona Leste — Teresina/PI">Zona Leste — Teresina/PI</option>
+<option value="Zona Norte — Teresina/PI">Zona Norte — Teresina/PI</option>
+<option value="Zona Sul — Teresina/PI">Zona Sul — Teresina/PI</option>
+<option value="Zona Sudeste — Teresina/PI">Zona Sudeste — Teresina/PI</option>
+</select>
+<button class="btn" onclick="cadastrar()">Salvar doação</button><p class="small" style="margin-top:10px">O Reaproveita+ aceita somente alimentos. Outros tipos de produtos não podem ser cadastrados como doação.</p>
+<p class="small" style="margin-top:12px">As doações ficam salvas neste navegador e aparecem automaticamente na lista.</p>
+</section>
+
+<section id="perfil" class="screen">
+<h2>Meu perfil</h2>
+<div class="card">
+  <div style="display:flex;align-items:center;gap:14px">
+    <div id="avatarPerfil" style="width:64px;height:64px;border-radius:50%;background:#171717;color:#fff;display:flex;align-items:center;justify-content:center;font-size:25px;font-weight:bold;overflow:hidden">👤</div>
+    <div><h3 id="nomePerfil" style="margin:0 0 5px">Usuário</h3><p id="emailPerfil" class="small" style="margin:0">E-mail não informado</p></div>
+  </div>
+  <label for="fotoPerfilInput" class="btn light" style="text-align:center;cursor:pointer">📷 Adicionar / trocar foto do perfil</label>
+  <input id="fotoPerfilInput" type="file" accept="image/*" style="display:none" onchange="salvarFotoPerfil(this)">
+  <button class="btn light" onclick="removerFotoPerfil()" id="removerFotoBtn" style="display:none">Remover foto</button>
+  <button class="btn light" onclick="abrirEdicaoPerfil()">Editar perfil</button>
+</div>
+<div id="editarPerfil" class="card" style="display:none">
+  <h3>Editar meus dados</h3>
+  <label>Nome completo</label><input id="editNome" placeholder="Nome completo">
+  <label>E-mail</label><input id="editEmail" type="email" placeholder="seu@email.com">
+  <label>CPF (não editável)</label><input id="editCPF" disabled>
+  <label>Nova senha (opcional)</label><input id="editSenha" type="password" minlength="6" placeholder="Deixe vazio para manter a atual">
+  <button class="btn" onclick="salvarPerfil()">Salvar alterações</button>
+  <button class="btn light" onclick="fecharEdicaoPerfil()">Cancelar</button>
+  <p id="perfilMsg" class="small"></p>
+</div>
+<div class="stats">
+<div class="stat"><strong id="totalDoacoes">0</strong><span>doações salvas</span></div>
+<div class="stat"><strong id="totalKg">0</strong><span>quantidade cadastrada</span></div>
+</div>
+<div class="card" style="margin-top:14px"><h3>Histórico</h3><div id="historico"><p class="small">Nenhuma doação cadastrada ainda.</p></div></div>
+<div class="card"><button class="btn light" onclick="sair()">Sair da conta</button></div>
+<div class="card"><h3>Sobre o projeto</h3><p class="small">O Reaproveita+ facilita a conexão entre estabelecimentos com alimentos disponíveis e pessoas ou instituições interessadas em aproveitá-los.</p></div>
+</section>
+
+<section id="notificacoes" class="screen">
+<h2>Notificações</h2>
+<div class="card"><h3>Nova doação próxima</h3><p class="small">Foram cadastrados 12 kg de frutas a 3,4 km de você.</p></div>
+<div class="card"><h3>Doação confirmada</h3><p class="small">Sua solicitação de arroz foi registrada.</p></div>
+</section>
+</main>
+<nav>
+<button class="active" onclick="show('inicio',this)"><span class="ico">⌂</span>Início</button>
+<button onclick="show('mapa',this)"><span class="ico">⌖</span>Mapa</button>
+<button onclick="show('doacoes',this)"><span class="ico">▣</span>Doações</button>
+<button onclick="show('notificacoes',this)"><span class="ico">◉</span>Alertas</button>
+<button onclick="show('perfil',this)"><span class="ico">○</span>Perfil</button>
+</nav>
+
+<div id="localModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:20;padding:30px 18px;">
+  <div style="max-width:430px;margin:40px auto;background:#fff;border-radius:16px;overflow:hidden;">
+    <div style="height:220px;background:#e9e9e9;position:relative;display:flex;align-items:center;justify-content:center;">
+      <div id="localIcon" style="font-size:58px;">📍</div>
+      <div id="localLabel" style="position:absolute;bottom:12px;left:12px;background:#fff;border:1px solid #ccc;border-radius:8px;padding:8px 10px;font-size:12px;"></div>
+    </div>
+    <div style="padding:18px;">
+      <h3 id="localNome" style="margin:0 0 7px;"></h3>
+      <p id="localEndereco" class="small" style="margin:0;"></p>
+      <button class="btn" onclick="fecharLocal()">Fechar</button>
+    </div>
+  </div>
+</div>
+</div>
+<script>
+const CHAVE = 'reaproveita_doacoes';
+const CHAVE_USUARIOS='reaproveita_usuarios'; const CHAVE_SESSAO='reaproveita_sessao';
+function carregarUsuarios(){try{return JSON.parse(localStorage.getItem(CHAVE_USUARIOS)||'[]')}catch(e){return []}}
+function cpfNumeros(v){return String(v||'').replace(/\D/g,'')}
+function validarCPF(c){c=cpfNumeros(c);if(c.length!==11||/^([0-9])\1{10}$/.test(c))return false;let s=0;for(let i=0;i<9;i++)s+=+c[i]*(10-i);let d=(s*10)%11;if(d===10)d=0;if(d!==+c[9])return false;s=0;for(let i=0;i<10;i++)s+=+c[i]*(11-i);d=(s*10)%11;if(d===10)d=0;return d===+c[10]}
+function mascararCPF(el){let v=cpfNumeros(el.value).slice(0,11);el.value=v.replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d{1,2})$/,'$1-$2')}
+function alternarAuth(m){document.getElementById('formLogin').style.display=m==='login'?'block':'none';document.getElementById('formCadastro').style.display=m==='cadastro'?'block':'none';document.getElementById('tabLogin').classList.toggle('active',m==='login');document.getElementById('tabCadastro').classList.toggle('active',m==='cadastro');document.getElementById('authMessage').textContent=''}
+function cadastrarUsuario(){let nome=document.getElementById('cadNome').value.trim(),cpf=cpfNumeros(document.getElementById('cadCPF').value),email=document.getElementById('cadEmail').value.trim().toLowerCase(),senha=document.getElementById('cadSenha').value,msg=document.getElementById('authMessage'),users=carregarUsuarios();if(nome.length<2){msg.textContent='Informe seu nome completo.';return}if(!validarCPF(cpf)){msg.textContent='CPF inválido. Confira os números.';return}if(!email.includes('@')||!email.includes('.')){msg.textContent='Informe um e-mail válido.';return}if(senha.length<6){msg.textContent='A senha precisa ter pelo menos 6 caracteres.';return}if(users.some(u=>u.cpf===cpf||u.email===email)){msg.textContent='Já existe cadastro com este CPF ou e-mail.';return}users.push({nome,cpf,email,senha});localStorage.setItem(CHAVE_USUARIOS,JSON.stringify(users));document.getElementById('formCadastro').reset();alternarAuth('login');msg.textContent='Cadastro realizado. Entre com CPF/e-mail e senha.'}
+function entrar(){
+  const campo=document.getElementById('loginIdentificador');
+  const ident=campo.value.trim().toLowerCase();
+  const senha=document.getElementById('loginSenha').value;
+  const users=carregarUsuarios();
+  const cpfDigitado=cpfNumeros(ident);
+  const u=users.find(x=>String(x.email||'').toLowerCase()===ident || String(x.cpf||'')===cpfDigitado);
+  const msg=document.getElementById('authMessage');
+  if(!ident || !senha){msg.textContent='Preencha CPF/e-mail e senha para entrar.';return;}
+  if(!u || u.senha!==senha){msg.textContent='CPF/e-mail ou senha incorretos. Confira e tente novamente.';return;}
+  try{localStorage.setItem(CHAVE_SESSAO,JSON.stringify({cpf:u.cpf}));}catch(e){msg.textContent='Não foi possível iniciar a sessão neste navegador.';return;}
+  iniciarApp(u);
+}
+function iniciarApp(u){
+  document.getElementById('authOverlay').style.display='none';
+  document.getElementById('appContent').style.display='block';
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('inicio').classList.add('active');
+  document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+  const navInicio=document.querySelector('nav button[onclick*="inicio"]');
+  if(navInicio)navInicio.classList.add('active');
+  let perfil=document.getElementById('perfil'),g=document.getElementById('saudacaoUsuario');
+  if(perfil){if(!g){g=document.createElement('p');g.id='saudacaoUsuario';g.className='small';perfil.insertBefore(g,perfil.children[1]||null)}g.textContent='Olá, '+u.nome+'!';}
+  atualizarTudo();
+  window.scrollTo(0,0);
+}
+
+function usuarioLogado(){
+  try{
+    const sessao=JSON.parse(localStorage.getItem(CHAVE_SESSAO)||'null');
+    return sessao ? carregarUsuarios().find(u=>u.cpf===sessao.cpf) : null;
+  }catch(e){return null}
+}
+function atualizarPerfilUsuario(usuario){
+  usuario=usuario||usuarioLogado(); if(!usuario)return;
+  const nome=document.getElementById('nomePerfil');
+  const email=document.getElementById('emailPerfil');
+  const avatar=document.getElementById('avatarPerfil');
+  if(nome)nome.textContent=usuario.nome;
+  if(email)email.textContent=usuario.email;
+  if(avatar){
+    if(usuario.foto){
+      avatar.innerHTML='<img src="'+usuario.foto+'" alt="Foto do perfil" style="width:100%;height:100%;object-fit:cover;border-radius:50%">';
+    }else{
+      avatar.textContent=(usuario.nome.trim()[0]||'👤').toUpperCase();
+    }
+  }
+  const remover=document.getElementById('removerFotoBtn');
+  if(remover)remover.style.display=usuario.foto?'block':'none';
+}
+
+function salvarFotoPerfil(input){
+  const file=input.files&&input.files[0];if(!file)return;
+  if(!file.type.startsWith('image/')){alert('Selecione um arquivo de imagem.');input.value='';return}
+  if(file.size>5*1024*1024){alert('A imagem deve ter até 5 MB.');input.value='';return}
+  const reader=new FileReader();
+  reader.onload=function(){
+    const usuario=usuarioLogado();if(!usuario)return;
+    const users=carregarUsuarios();
+    const idx=users.findIndex(u=>u.cpf===usuario.cpf);
+    if(idx<0)return;
+    users[idx].foto=reader.result;
+    try{salvarUsuarios(users);atualizarPerfilUsuario(users[idx]);alert('Foto de perfil atualizada!')}
+    catch(e){alert('Não foi possível salvar a foto. Tente uma imagem menor.')}
+    input.value='';
+  };
+  reader.onerror=function(){alert('Não foi possível ler a imagem. Tente novamente.')};
+  reader.readAsDataURL(file);
+}
+function removerFotoPerfil(){
+  const usuario=usuarioLogado();if(!usuario||!usuario.foto)return;
+  if(!confirm('Deseja remover sua foto de perfil?'))return;
+  const users=carregarUsuarios();
+  const idx=users.findIndex(u=>u.cpf===usuario.cpf);
+  if(idx<0)return;
+  delete users[idx].foto;
+  salvarUsuarios(users);
+  atualizarPerfilUsuario(users[idx]);
+}
+
+function abrirEdicaoPerfil(){
+  const usuario=usuarioLogado();if(!usuario)return;
+  document.getElementById('editNome').value=usuario.nome;
+  document.getElementById('editEmail').value=usuario.email;
+  document.getElementById('editCPF').value=usuario.cpf.replace(/(\\d{3})(\\d{3})(\\d{3})(\\d{2})/,'$1.$2.$3-$4');
+  document.getElementById('editSenha').value='';
+  document.getElementById('perfilMsg').textContent='';
+  document.getElementById('editarPerfil').style.display='block';
+}
+function fecharEdicaoPerfil(){document.getElementById('editarPerfil').style.display='none'}
+function salvarPerfil(){
+  const usuario=usuarioLogado();if(!usuario)return;
+  const nome=document.getElementById('editNome').value.trim();
+  const email=document.getElementById('editEmail').value.trim().toLowerCase();
+  const senha=document.getElementById('editSenha').value;
+  const msg=document.getElementById('perfilMsg');
+  if(nome.length<2){msg.textContent='Informe um nome válido.';return}
+  if(!email.includes('@')||!email.includes('.')){msg.textContent='Informe um e-mail válido.';return}
+  const users=carregarUsuarios();
+  if(users.some(u=>u.cpf!==usuario.cpf&&u.email===email)){msg.textContent='Este e-mail já está sendo usado por outra conta.';return}
+  const idx=users.findIndex(u=>u.cpf===usuario.cpf);
+  if(idx<0){msg.textContent='Conta não encontrada. Faça login novamente.';return}
+  users[idx].nome=nome;users[idx].email=email;
+  if(senha){if(senha.length<6){msg.textContent='A senha precisa ter pelo menos 6 caracteres.';return}users[idx].senha=senha}
+  salvarUsuarios(users);
+  atualizarPerfilUsuario(users[idx]);
+  const saudacao=document.getElementById('saudacaoUsuario');if(saudacao)saudacao.textContent='Olá, '+nome+'!';
+  msg.textContent='Perfil atualizado com sucesso!';
+  document.getElementById('editSenha').value='';
+  setTimeout(()=>fecharEdicaoPerfil(),900);
+}
+
+function sair(){localStorage.removeItem(CHAVE_SESSAO);document.getElementById('appContent').style.display='none';document.getElementById('authOverlay').style.display='flex';document.getElementById('formLogin').reset();alternarAuth('login');document.getElementById('authMessage').textContent='Você saiu da sua conta.'}
+function verificarSessao(){try{let s=JSON.parse(localStorage.getItem(CHAVE_SESSAO)||'null'),u=s&&carregarUsuarios().find(x=>x.cpf===s.cpf);if(u){iniciarApp(u);return}}catch(e){}document.getElementById('authOverlay').style.display='flex';document.getElementById('appContent').style.display='none'}
+
+
+function carregarDoacoes(){
+  try { return JSON.parse(localStorage.getItem(CHAVE) || '[]'); }
+  catch(e){ return []; }
+}
+
+function salvarDoacoes(lista){
+  try {
+    localStorage.setItem(CHAVE, JSON.stringify(lista));
+    return true;
+  } catch(e) {
+    alert('Não foi possível salvar neste navegador. Verifique o espaço disponível ou as permissões.');
+    return false;
+  }
+}
+
+function escapeHtml(text){
+  return String(text).replace(/[&<>"']/g, c => ({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'
+  }[c]));
+}
+
+function formatarData(data){
+  if(!data) return 'Não informada';
+  const [a,m,d] = data.split('-');
+  return d && m && a ? `${d}/${m}/${a}` : data;
+}
+
+function show(id,el){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+  if(el) el.classList.add('active');
+  window.scrollTo(0,0);
+  atualizarTudo();
+}
+
+function validarKg(campo){
+  campo.value = campo.value.replace(',', '.').replace(/[^0-9.]/g, '');
+  const partes = campo.value.split('.');
+  if(partes.length > 2) campo.value = partes[0] + '.' + partes.slice(1).join('');
+}
+
+function cadastrar(){
+  const categoria = document.getElementById('categoria').value;
+  const tipo = categoria;
+  const qtd = document.getElementById('qtd').value.trim();
+  const validade = document.getElementById('validade').value;
+  const local = document.getElementById('local').value;
+
+  if(!categoria || !qtd || !local){
+    alert('Selecione o tipo de alimento e preencha a quantidade e o local.');
+    return;
+  }
+  const peso = parseFloat(qtd.replace(',','.'));
+  if(!Number.isFinite(peso) || peso <= 0){
+    alert('A quantidade deve ser informada somente em quilogramas (kg).');
+    return;
+  }
+
+  const quantidadeKg = peso.toFixed(1).replace('.0','') + ' kg';
+
+  const lista = carregarDoacoes();
+  lista.unshift({
+    id: Date.now(),
+    categoria, tipo, qtd: quantidadeKg, validade, local,
+    dataCadastro: new Date().toLocaleString('pt-BR')
+  });
+  if(!salvarDoacoes(lista)) return;
+
+  document.getElementById('categoria').value='Arroz';
+  document.getElementById('qtd').value='';
+  document.getElementById('validade').value='';
+  document.getElementById('local').value='';
+
+  alert('Doação salva com sucesso!');
+  show('doacoes');
+}
+
+function excluirDoacao(id){
+  const idExcluir = String(id);
+  const listaAtual = carregarDoacoes();
+  const existe = listaAtual.some(d => String(d.id) === idExcluir);
+
+  if(!existe){
+    alert('Esta doação não foi encontrada. Atualize a página e tente novamente.');
+    atualizarTudo();
+    return;
+  }
+
+  if(!confirm('Tem certeza de que deseja excluir esta doação?')) return;
+
+  const listaAtualizada = listaAtual.filter(d => String(d.id) !== idExcluir);
+  try {
+    localStorage.setItem(CHAVE, JSON.stringify(listaAtualizada));
+    atualizarTudo();
+  } catch(erro) {
+    alert('Não foi possível excluir a doação. Verifique se o navegador permite o armazenamento local.');
+  }
+}
+
+function atualizarLista(){
+  const el = document.getElementById('listaDoacoes');
+  if(!el) return;
+  const lista = carregarDoacoes();
+
+  if(lista.length === 0){
+    el.innerHTML = '<div class="card"><p class="small">Nenhuma doação cadastrada. Use “Doar alimentos” para adicionar a primeira.</p></div>';
+    return;
+  }
+
+  el.innerHTML = lista.map(d => `
+    <div class="card">
+      <div class="item">
+        <div>
+          <h3>${escapeHtml(d.tipo)}</h3>
+          <p>${escapeHtml(d.categoria || 'Alimento')} · ${escapeHtml(d.qtd)} · validade: ${formatarData(d.validade)}<br>${escapeHtml(d.local)}</p>
+          <p class="small">Salvo em ${escapeHtml(d.dataCadastro)}</p>
+        </div>
+        <span class="tag">Doação</span>
+      </div>
+      <button class="btn light" type="button" data-excluir-doacao="${escapeHtml(d.id)}">Excluir</button>
+    </div>
+  `).join('');
+}
+
+function atualizarPerfil(){
+  const lista = carregarDoacoes();
+  const total = document.getElementById('totalDoacoes');
+  const kg = document.getElementById('totalKg');
+  const hist = document.getElementById('historico');
+
+  if(total) total.textContent = lista.length;
+
+  let soma = 0;
+  lista.forEach(d => {
+    const n = parseFloat(String(d.qtd).replace(',','.').replace(/[^\d.]/g,''));
+    if(!isNaN(n)) soma += n;
+  });
+  if(kg) kg.textContent = Number.isInteger(soma) ? soma : soma.toFixed(1);
+
+  if(hist){
+    hist.innerHTML = lista.length ? lista.slice(0,5).map(d =>
+      `<p class="small"><strong>${escapeHtml(d.categoria || d.tipo || 'Alimento')}</strong> — ${escapeHtml(d.qtd)} — ${escapeHtml(d.local)}</p>`
+    ).join('') : '<p class="small">Nenhuma doação cadastrada ainda.</p>';
+  }
+}
+
+let coordenadasGPS = null;
+
+function localizarGPS(){
+  const status = document.getElementById('gpsStatus');
+  const rota = document.getElementById('rotaBtn');
+  if(!navigator.geolocation){
+    status.textContent = 'Este navegador não oferece suporte ao GPS.';
+    return;
+  }
+  status.textContent = 'Buscando sua localização...';
+  navigator.geolocation.getCurrentPosition(
+    pos => {
+      const lat = pos.coords.latitude;
+      const lon = pos.coords.longitude;
+      coordenadasGPS = {lat, lon};
+      const margem = 0.008;
+      const bbox = [lon-margem, lat-margem, lon+margem, lat+margem].join('%2C');
+      document.getElementById('mapaGPS').src =
+        'https://www.openstreetmap.org/export/embed.html?bbox=' + bbox +
+        '&layer=mapnik&marker=' + lat + '%2C' + lon;
+      status.textContent = 'Localização encontrada! Precisão aproximada: ' +
+        Math.round(pos.coords.accuracy) + ' metros.';
+      rota.style.display = 'block';
+    },
+    err => {
+      const mensagens = {
+        1: 'Permissão de localização negada. Libere o acesso ao GPS nas configurações do navegador.',
+        2: 'Não foi possível determinar sua localização. Verifique o GPS ou a conexão.',
+        3: 'A busca pela localização demorou demais. Tente novamente.'
+      };
+      status.textContent = mensagens[err.code] || 'Erro ao obter localização.';
+    },
+    {enableHighAccuracy:true, timeout:15000, maximumAge:0}
+  );
+}
+
+function abrirRota(){
+  if(!coordenadasGPS) return;
+  const destino = 'Mercado Central, Teresina, PI';
+  window.open('https://www.google.com/maps/dir/?api=1&origin=' +
+    coordenadasGPS.lat + ',' + coordenadasGPS.lon +
+    '&destination=' + encodeURIComponent(destino) + '&travelmode=driving', '_blank');
+}
+
+function abrirLocal(nome,endereco,cidade,icone){
+  document.getElementById('localNome').textContent=nome;
+  document.getElementById('localEndereco').innerHTML=endereco+'<br>'+cidade;
+  document.getElementById('localLabel').textContent=nome+' · '+cidade;
+  document.getElementById('localIcon').textContent=icone;
+  document.getElementById('localModal').style.display='block';
+}
+function fecharLocal(){
+  document.getElementById('localModal').style.display='none';
+}
+
+function atualizarTudo(){
+  atualizarLista();
+  atualizarPerfil();
+}
+
+document.addEventListener('click', function(event){
+  const botao = event.target.closest('[data-excluir-doacao]');
+  if(!botao) return;
+  event.preventDefault();
+  excluirDoacao(botao.getAttribute('data-excluir-doacao'));
+});
+
+document.addEventListener('DOMContentLoaded', verificarSessao);
+</script>
+</body>
+</html>
